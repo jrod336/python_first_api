@@ -1,18 +1,21 @@
 import requests
-from models import Repo
+from models import Repo, GitHubUserResponse
 
 BASE_URL = "https://api.github.com"
 
 
-def fetch_repos(username: str) -> list[Repo]:
-    url = f"{BASE_URL}/users/{username}/repos"
+def fetch_repos(username: str) -> GitHubUserResponse:
+    user_url = f"{BASE_URL}/users/{username}"
+    repos_url = f"{BASE_URL}/users/{username}/repos"
 
-    response = requests.get(url)
+    user_response = requests.get(user_url)
+    repos_response = requests.get(repos_url)
 
-    if response.status_code != 200:
+    if user_response.status_code != 200:
         raise Exception("GitHub user not found")
 
-    repos_data = response.json()
+    user_data = user_response.json()
+    repos_data = repos_response.json()
 
     repos = []
 
@@ -25,4 +28,9 @@ def fetch_repos(username: str) -> list[Repo]:
             )
         )
 
-    return repos
+    sorted(repos, key=lambda r: r.stars, reverse=True)
+    return GitHubUserResponse(
+        username=user_data["login"],
+        avatar_url=user_data["avatar_url"],
+        repos=repos
+    )
